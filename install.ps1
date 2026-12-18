@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Install the Sigma Studio skill family for BOTH Claude Code (~/.claude/skills)
+# Install the Tuff Marketing skill family for BOTH Claude Code (~/.claude/skills)
 # and Codex (~/.agents/skills) on Windows.
 #
 # Uses directory JUNCTIONS (not copies / not `ln -s`): on Windows, MSYS `ln -s`

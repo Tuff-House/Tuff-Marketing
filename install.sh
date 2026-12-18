@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the Sigma Studio skill family for BOTH Claude Code (~/.claude/skills)
+# Install the Tuff Marketing skill family for BOTH Claude Code (~/.claude/skills)
 # and Codex (~/.agents/skills) on macOS / Linux, via symlinks (so `git pull` propagates).
 # Re-runnable: SKIPS any skill name that already exists in a target (never clobbers).
 set -euo pipefail
