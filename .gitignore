@@ -1,0 +1,17 @@
+# Dev / test artifacts — never ship these.
+_validation/
+_planning/
+_tests/
+
+# Media and secrets never belong in a skills repo
+*.mp4
+*.mov
+*.wav
+*.pptx
+.env
+*key*.txt
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
