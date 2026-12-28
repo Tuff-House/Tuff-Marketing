@@ -51,6 +51,38 @@ Part of `tuff-marketing-voice-music`. The examples below were heard on Gemini TT
 - **Phrase timing:** cut the clip at energy minima and transcribe each piece (`tts-takes.md` §7). Silence detection alone misses comma boundaries.
 - **The brand name:** write it in Arabic letters in the pronunciation line, plus how its Latin letters are said. Have the native listener check how the brand sounds.
 
+## A language written in more than one alphabet (Uzbek as the example)
+
+Uzbek is written three ways: the 2026 Latin alphabet (ö, ğ, ş, ç and the tutuq belgisi ’), the legacy Latin
+spelling (oʻ, gʻ, sh, ch) and Cyrillic. The traps below are what that costs, and the same ones appear in any
+language with a live alphabet reform or two scripts (Serbian, Kazakh, Azerbaijani).
+
+- **The transcriber answers in whichever alphabet it likes,** and changes its mind between rows: legacy Latin for
+  most of a film, Cyrillic for one row. Raw WER then reads 0.4–0.9 on takes that are word-perfect.
+  - Score with `check-take.mjs --lang uz`. It folds all three spellings, every apostrophe mark and digits into
+    one comparison form (`scripts/text-fold.mjs`), **for the score only**.
+  - On a 24-row film that moved the median WER from 0.36 raw to 0.02 folded, and the rows above the 0.1 gate
+    from 23 to 6: six rows to listen to, instead of twenty-three to argue about.
+- **Pick one spelling per production and write it everywhere:** the same alphabet in `say`, in `show`, on the
+  cards and in the product's own strings. Record the choice in brand pack §9. Mixing them inside one film is
+  what makes a reviewer distrust the whole table.
+- **The spelling is not a read.** Two spellings of the same two lines gave transcripts identical in content; the
+  clip lengths differed by 0.1–1.0 s, and a retake closed the gap. That was take-to-take variance. Never pick a
+  spelling to change the read; change the style prompt or the words.
+- **Digits.** The transcriber writes "7500" where the line has words, and words where the line has digits.
+  Spell every number out in `say`, and keep the digit flag's ear check.
+- **A geminate stop reads as a pause.** The doubled q in «töqqiz» is a ~0.12 s silence, so a silence detector
+  counts it as a phrase break. A gap count is not a phrase count: corroborate a candidate split by checking that
+  letters-per-second is consistent either side of it before you anchor a beat there.
+- **Vowels the transcript can't show.** ö heard as u (börni → burni) transcribes as a plausible word. It goes on
+  the listen list, like a wrong Arabic case ending.
+- **An acronym with an Uzbek suffix** («AI’dan») comes back as two words ("AI dan"). That is the transcriber's
+  convention, not a misread; the fold joins them.
+- **Length.** One Uzbek film's narration measured about 2.1 words/s against 2.5 for English. Measure it per
+  language (§5 of `tts-language-traps.md` in `tuff-marketing-languages`) rather than assuming the source rate.
+- **Fonts.** The 2026 letters need a face with the latin-ext subset. Many display and handwriting faces are
+  latin-only, so ö and ş fall back or disappear. Check coverage before the first render, not after.
+
 ## English and other Latin-script languages
 
 - **A coined brand name close to a dictionary word gets read as that word,** and transcribed as it too. A transcript cannot prove stress, so a person listens to every line that says the brand.

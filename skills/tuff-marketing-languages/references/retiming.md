@@ -142,3 +142,32 @@ run late on words with internal dips (the transcriber drops the partial word), w
 matters. **Cost:** about 2 calls per cut, roughly 76 calls for one 22-word clip. Run them concurrently and cache by
 file hash. **Clean up:** delete the prefix and suffix WAVs once the transcripts are saved (48 clips wrote 379 MB);
 keep `cuts.json` and the transcripts.
+
+## 7. Swapped beat order: the one thing a time map cannot fix
+
+A time map is **monotone**: target time only ever moves forward through source time. So it can stretch or
+compress the gap between two beats, but it can never swap them. When a row shows beat A then beat B, and the
+target language says B's word before A's word, the map has to choose which beat misses its word, and the row
+looks wrong in every version of the cue file. On one two-language film, 2 of 24 rows crossed this way.
+
+**Detect it at transcreation, not at retiming.** For every row with two or more word-cued beats, write the
+target word order next to the source order; a crossing is visible before any audio exists. `pace-check.ts`
+only reports the symptom later (an anchor pair out of order, or a manual anchor the guard keeps dropping),
+and by then the take is generated and the rewrite is expensive.
+
+Fix it in this order:
+
+1. **Reword the line so the order matches the picture.** Cheapest and invisible to the viewer, and it keeps
+   one beat table for every language. The script skill owns this (its transcreation section). A fronted
+   phrase, a different verb or a split sentence is usually enough.
+2. **Give that language its own beat order or timing in the scene,** through per-language constants, the way a
+   per-language width or line break works: `BEATS[lang]`, or a per-language order for the scene's two moves.
+   Never branch the whole scene; branch the table it reads. Re-render **every** approved master afterwards and
+   pixel-diff them (`qa-and-review.md` §3), because the scene is shared code.
+3. **Reorder the picture for that language** only when the moves are independent and the owner agrees the
+   scene reads the same either way. It is a look change, so it goes in `film-decisions.md`.
+4. **Leave it and report it.** If the line is locked and the scene cannot branch in the time you have, say so
+   in the hand-off, name the rows, and say which beat lands late and by how much. An unreported crossing comes
+   back as "the voice is out of sync" from the owner.
+
+A locked line (§1, §9) cannot be reworded for timing. Those rows go straight to step 2.

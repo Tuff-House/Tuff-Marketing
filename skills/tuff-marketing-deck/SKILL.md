@@ -15,6 +15,10 @@ notes that sell the point and answer the follow-up questions a buyer will ask.
 **REQUIRED BACKGROUND:** a pptx skill with pptxgenjs gotchas, a validator and a slide-text reader (the Anthropic
 `pptx` skill). This skill adds the Tuff Marketing method on top of it. Read `tuff-marketing` first for the brand pack.
 
+**If `references/` and `scripts/` are not beside this file,** your platform copied `SKILL.md` on its own. They are in the
+Tuff Marketing repo checkout (`Tuff-House/Tuff-Marketing`), under `skills/tuff-marketing-deck/`; clone or pull it, and
+run the scripts from there.
+
 ## Inputs (read before slide 1)
 
 | Input | Why |

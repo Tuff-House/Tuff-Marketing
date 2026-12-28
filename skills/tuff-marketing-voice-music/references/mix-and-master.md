@@ -114,22 +114,42 @@ python3 scripts/loudness.py master film-v3.mp4 film-v3-master.mp4 --spans-file s
 
 1. Measure I and TP (ebur128, true peak).
 2. gain = target − I.
-3. If TP + gain ≤ ceiling: apply `volume=<gain>dB`, and nothing else.
-4. Otherwise: apply the gain, then a true-peak limiter, `aresample=192000,alimiter=limit=<ceiling − 0.3 dB, linear>:attack=5:release=50:level=disabled:latency=1,aresample=48000`.
+3. **Take the encoder's headroom off the ceiling.** A lossy output encodes above the limited waveform, so the
+   working ceiling is `ceiling − --encode-headroom` (0.5 dB by default for AAC, 0 for `.wav`). The delivered
+   file is what has to meet the ceiling, not the waveform before the encode.
+4. If TP + gain ≤ the working ceiling: apply `volume=<gain>dB`, and nothing else.
+5. Otherwise: apply the gain, then a true-peak limiter, `aresample=192000,alimiter=limit=<working ceiling − 0.3 dB, linear>:attack=5:release=50:level=disabled:latency=1,aresample=48000`.
    - `latency=1` compensates the limiter's look-ahead.
    - Without it, the audio lands about 5 ms late (measured on a click track).
    - Use the same setting wherever the limiter runs, including the take cap in §4.
-5. Re-measure the encoded file. It FAILS (exit 1) if TP > ceiling, or if I is more than 0.5 LU off target.
-6. Report how much the limiter took off the peaks. Above 6 dB, WARN "rebalance the mix". An approved film needed 3.8 dB with every check passing.
-7. Never use loudnorm or any dynamic normalisation.
-8. With spans: report the voice's lead over the music-only stretches, before and after. It FAILS if the lead moves more than 1 LU.
+6. Re-measure the encoded file. It FAILS (exit 1) if TP > ceiling, or if I is more than 0.5 LU off target.
+7. Report how much the limiter took off the peaks. Above 6 dB, WARN "rebalance the mix". An approved film needed 3.8 dB with every check passing.
+8. Never use loudnorm or any dynamic normalisation.
+9. With spans: report the voice's lead over the music-only stretches, before and after. It FAILS if the lead moves more than 1 LU.
 
 - **Outputs:**
   - The video stream is copied. `.m4a`, `.mp4`, `.mov`, `.mkv` and `.m4v` get AAC 256k at 48 kHz; `.wav` gets 16-bit PCM.
   - A failed render leaves no file.
   - A master that fails its checks is kept as `<name>.FAILED.<ext>`. Move it to `alt/`; nothing is deleted.
   - A new master is a new version (`-v2`, `-v3`).
-- **AAC adds a little true peak.** The 0.3 dB margin absorbed it in testing: −1.8 dBTP as WAV, −1.6 to −1.7 as AAC. A gain-only master that lands just under the ceiling can pass it after encoding. The re-measure catches that as a FAIL; master again with a ceiling 0.3 dB lower, which brings in the limiter path.
+- **AAC raises the true peak, by more than the limiter's own 0.3 dB margin.** Measured with ffmpeg 7.1 on
+  WAVs limited to −1.8 dBTP and re-encoded at 48 kHz: **+0.0 to +0.2 dB at 256k** on bed-and-transient
+  material, +0.2 to +0.8 dB at 128k, and up to **+1.1 dB at 256k** on square-edged transients. One
+  limited bed measured −1.6 dBTP as WAV, −1.4 at 256k and −1.3 at 128k. So a master aimed at exactly −1.5
+  is delivered **over** the ceiling — the same mechanism behind masters delivered at −1.2 and −1.3 dBTP by a
+  pipeline that set the ceiling on the **pre-encode** waveform (`loudnorm=…:TP=-1.5` and then `-c:a aac`).
+  Whatever sets the ceiling has to account for the encode after it. Hence the headroom in step 3.
+- **The headroom buys a first-try pass. Step 6 is the gate.** With the default 0.5 dB, a synthetic cut whose
+  gain-only peak would have been −1.60 dBTP (just inside the old ceiling, so the old code shipped it
+  unlimited) goes through the limiter instead and delivers −2.3 dBTP. A deliberately hostile signal —
+  square-edged 3 kHz transients — still over-shoots: it delivered −0.2 dBTP with no headroom, −1.4 with the
+  default 0.5, and needed 1.4 dB before it cleared the ceiling. **The overshoot is not linear in the
+  headroom** (1.0 dB delivered −0.3, worse than 0.7 dB did), so when the FAIL line names a headroom to try,
+  treat it as a lower bound and expect to raise it again. Nothing over the ceiling is ever delivered quietly:
+  the re-measure keeps it as `.FAILED.<ext>`.
+- **If something re-encodes the file after mastering, the master is not the delivered file.** A subtitle
+  burn-in, a platform transcode or a second `-c:a aac` pass raises the peak again. Master last, copy the
+  audio stream (`-c:a copy`) in anything downstream, and measure the file you actually ship.
 - **Other targets:** web and social use −14 LUFS. Broadcast uses −23 (EBU R128) or −24 (ATSC) with its own true-peak rule, so ask before mastering for broadcast.
 
 ### Measured cases (75 s test cut; the same bed, voice and take level throughout)

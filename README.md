@@ -19,10 +19,10 @@ The skills read it first and never invent a claim. A template ships with the hub
 |---|---|
 | `tuff-marketing` | Hub: which skill to use, the brand-pack rule, shared rules, the hand-off message |
 | `tuff-marketing-script` | Script structure, buyer-first copy, pace, on-screen cards, claims discipline, talk tracks |
-| `tuff-marketing-film` | Remotion film build: look, transitions, narration-driven timing, 3D plates, render, QA gates |
+| `tuff-marketing-film` | Remotion film build: look, transitions, narration-driven timing, 3D plates, real-app capture, render, QA gates, vertical social cutdowns |
 | `tuff-marketing-voice-music` | Narrator casting rounds, TTS takes and checks, music generation, mix and master |
 | `tuff-marketing-deck` | A .pptx sales deck from a film and product docs: real product frames, structured layouts, speaker notes, QA |
-| `tuff-marketing-languages` | Transcreation, narration and retiming per language, right-to-left mirroring, subtitles, native review |
+| `tuff-marketing-languages` | Transcreation, narration and retiming per language, right-to-left mirroring, subtitles, native review, updating a version after a source-cut revision |
 
 A full job runs script, then voice and music, then film, then language versions, then the deck.
 
@@ -76,6 +76,12 @@ prices or claims to a public repo.
 Skills here follow test-first skill writing: watch an agent fail the task without the skill, write the
 skill against those failures, then check that an agent with the skill gets it right. Keep `SKILL.md`
 under about 250 lines and move heavy material into `references/`.
+
+Scripts that normalise or score text have offline unit tests beside them. Run them before a change lands:
+
+```bash
+node --test skills/tuff-marketing-voice-music/scripts/check-take.test.mjs   # no network, no API key
+```
 
 ## License
 

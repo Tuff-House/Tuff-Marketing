@@ -13,7 +13,7 @@ the file for the owner without auto-playing it, and source language first.
 | Language | if the language is picked by an environment variable at bundle time, set it at bundle **and** render time, one language per bundle |
 | Names | `out/<film>-<cut>-vN.unmastered.mp4` → master `out/<film>-<cut>-vN.mp4` (`<cut>` carries the language, as in `hero-en`); QA files and sheets named to match |
 | Scratch | previews, proofs and review stills go in `out-dev/`, never in `out/` |
-| Master | one gain, plus a true-peak limiter only when needed (`master.py`), video stream copied, AAC 256k at 48 kHz; target from the brand pack's mix section or tuff-marketing-voice-music (default −14 LUFS, ceiling −1.5 dBTP) |
+| Master | one gain, plus a true-peak limiter only when needed (`master.py`), video stream copied, AAC 256k at 48 kHz; target from the brand pack's mix section or tuff-marketing-voice-music (default −14 LUFS, ceiling −1.5 dBTP, 0.5 dB of that kept as encoder headroom) |
 
 ```sh
 # preview a range (frames at 60 fps)
@@ -65,17 +65,30 @@ The Tuff Marketing family masters one way (`tuff-marketing-voice-music` uses the
 
 1. Measure the integrated loudness I and the true peak TP.
 2. Set gain = target − I.
-3. If TP + gain is at or under the ceiling, apply the gain and stop.
-4. Otherwise apply the gain and then a true-peak limiter: upsample to 192 kHz, `alimiter` at the ceiling
-   − 0.3 dB (attack 5 ms, release 50 ms, auto-level off, latency compensation on), then resample to 48 kHz.
-   Without latency compensation the limiter delays the audio by about 5 ms.
-5. Re-measure. It FAILS if TP is over the ceiling or I is more than 0.5 LU off target. −1.46 dBTP against a
-   −1.5 ceiling is a FAIL.
-6. It reports the limiter's peak reduction. **Above 6 dB, rebalance the mix instead** (tuff-marketing-voice-music). An approved
+3. Take the encoder's headroom off the ceiling: the **working ceiling** is the ceiling minus
+   `--encode-headroom` (0.5 dB by default for an AAC output, 0 for PCM). A lossy encode writes a higher true
+   peak than the waveform it was given, and the delivered file is what has to meet the ceiling.
+4. If TP + gain is at or under the working ceiling, apply the gain and stop.
+5. Otherwise apply the gain and then a true-peak limiter: upsample to 192 kHz, `alimiter` at the working
+   ceiling − 0.3 dB (attack 5 ms, release 50 ms, auto-level off, latency compensation on), then resample to
+   48 kHz. Without latency compensation the limiter delays the audio by about 5 ms.
+6. Re-measure **the output file**. It FAILS if TP is over the ceiling or I is more than 0.5 LU off target.
+   −1.46 dBTP against a −1.5 ceiling is a FAIL.
+7. It reports the limiter's peak reduction. **Above 6 dB, rebalance the mix instead** (tuff-marketing-voice-music). An approved
    film took 3.8 dB with every gate passing.
-7. With `--spans`, it reports voice-minus-music loudness before and after, and FAILS if that moves more than
+8. With `--spans`, it reports voice-minus-music loudness before and after, and FAILS if that moves more than
    1 LU. Mix spans are `{"from", "to", "kind": "voice" | "music"}`: voice = each clip's place, music = rows
    with no narration. Build them from the rows file and manifest (`qa-gates.md`).
+
+**Why the headroom exists.** Measured with ffmpeg 7.1 on WAVs limited to −1.8 dBTP: the 256k AAC encode came
+back 0.0–0.2 dB higher on bed-and-transient material and up to 1.1 dB higher on square-edged transients; 128k
+more again. So a master aimed at exactly −1.5 lands above it, which is where delivered masters at −1.2 and −1.3
+dBTP come from — including any pipeline that sets the ceiling with `loudnorm=…:TP=-1.5` and then encodes to
+AAC. **Whatever sets the ceiling has to account for the encode after it.** The headroom only buys a first-try
+pass; step 6 re-measures the delivered file and is the real gate. On a hostile signal the headroom has to go
+past 1 dB, and not monotonically, so when the FAIL line names one, raise it again if the FAIL repeats. And if
+anything re-encodes the audio downstream (a subtitle burn-in, a platform transcode), the master is no longer
+the delivered file: copy the audio stream (`-c:a copy`), or measure again.
 
 - **Never use dynamic loudnorm on a mix.** It changes the voice-to-music balance over time. In the voice skill's
   test, a dynamic master cut the voice's lead over the music-only stretches from 10.8 LU to 2.6 LU.
@@ -98,8 +111,70 @@ keep a README table, one row per kind of media, so any machine can rebuild them:
 - **A git worktree or a fresh clone has none of the ignored media.** Rebuild it from the table, or work in the
   main checkout. On macOS, `cp -cR` makes an APFS clone of a checkout, media included, almost instantly and
   without doubling disk use.
+- **Copy or hard-link that media into the worktree. Never symlink it.** Remotion's asset server answers
+  `public/` requests from the project, and a `public/` file that is a symlink pointing outside it 404s:
+  "requested path could not be found", in every language, for every frame that uses the asset. A **hard link**
+  to the same inode fixes it with no copy and no extra disk, as long as both paths are on one filesystem
+  (`ln <source> <worktree>/public/plates/<shot>.mov`); otherwise copy.
+- **Verify the copies before the render,** not after: `sha256sum` (or `shasum -a 256`) each file against the
+  source and compare, and check the sizes are non-zero. A truncated plate renders as a black hole in one shot
+  and costs the whole render.
 
-## 5. Delivery
+## 5. Long renders
+
+A full film at 60 fps is tens of minutes of machine time. Treat each one as a job, not a command.
+
+- **Run it detached, with a log and a completion marker.** A render started in the foreground of an agent
+  session dies when the session ends, after an hour of CPU, with nothing to show. Backgrounding it with a bare
+  `&` is not enough: the job stays a child of that shell, still holds its terminal, and goes down with it.
+  Write a small script per render that logs and writes a marker when it is done, **detach** it from the
+  session, and poll the marker.
+
+```sh
+# render-<cut>-vN.sh: one render, its master, its subtitles and its QA, in order
+set -u
+for f in "$UNMASTERED" "$MASTER"; do [ -e "$f" ] && { echo "REFUSING: $f exists"; exit 3; }; done
+touch out-dev/.render-stamp-<cut>
+npx remotion render src/index.ts <Comp> "$UNMASTERED" --concurrency=2 --crf=16 || exit 1
+find src public -newer out-dev/.render-stamp-<cut> -type f        # must print nothing
+# ... master, subtitles, QA ...
+date > out-dev/.render-done-<cut>                                 # the marker, written last
+```
+
+```sh
+# launch it detached: its own session and process group, no terminal, every stream redirected
+chmod +x render-<cut>-vN.sh
+setsid nohup ./render-<cut>-vN.sh > out-dev/render-<cut>-vN.log 2>&1 < /dev/null &
+echo $! > out-dev/.render-pid-<cut>          # how to check on it, and how to stop it
+disown                                        # bash/zsh: drop it from this shell's job table
+
+# poll from any later session: the marker is the only "done" signal, the log is the detail
+[ -f out-dev/.render-done-<cut> ] && echo done; tail -5 out-dev/render-<cut>-vN.log
+kill -0 "$(cat out-dev/.render-pid-<cut>)" 2>/dev/null && echo "still running"
+```
+
+- **Every stream has to be redirected**, `stdin` included: a job still attached to the session's stdin dies
+  or stalls when that session closes, however it was started. `setsid` gives it a new session so the hang-up
+  never reaches it; `nohup` is the fallback where `setsid` is missing, and a terminal multiplexer
+  (`tmux new -d -s render-<cut> ./render-<cut>-vN.sh`) does the same job and keeps the scrollback.
+- **Check it survived before trusting it.** One `ps -p "$(cat out-dev/.render-pid-<cut>)"` a few seconds after
+  launch, and the marker at the end. A job that died at launch leaves a log of two lines and no marker.
+- **A refuse-to-overwrite guard at the top**, over every file the script will write, so a re-run cannot eat a
+  finished master.
+- **One render at a time per machine.** Queue them in one script, serially; never start the second while the
+  first is running, and never start a render beside a Blender bake or another agent's build.
+- **After an out-of-memory kill, lower the concurrency and start again.** The kill leaves no error in the log:
+  the frame counter just stops, the exit code is non-zero or the process is simply gone. One 15,180-frame
+  render died at frame 9,587 at `--concurrency=4` and finished at `--concurrency=2` on the same machine. Set
+  concurrency from free memory, not from the core count.
+- **Write the log and the QA output next to the render,** named for the cut and version, and cite them in the
+  hand-off. A render whose log is gone cannot be argued about.
+- **Give every downstream tool an absolute output path.** A subtitle or QA tool that joins its own project
+  root to the path you pass writes into a stray folder tree instead of the delivery folder, silently and in
+  every language. Check where each file actually landed before the review, and look for stray directories
+  that appeared inside the worktree.
+
+## 6. Delivery
 
 - Open the master for the owner with `open <path>`. Never auto-play audio auditions.
 - Ship subtitles with each master (tuff-marketing-languages makes them, along with a burned-in captioned cut

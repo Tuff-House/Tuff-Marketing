@@ -19,6 +19,10 @@ Same film, same style, same cut. Only the words, the voice and the timing change
 
 Below, `<skill>` is this skill's folder (for example `~/.claude/skills/tuff-marketing-languages`), `<film>` is `tuff-marketing-film`'s and `<voice>` is `tuff-marketing-voice-music`'s. The scripts need Node 22.18 or later and ffmpeg; `vision-ocr.swift` needs macOS.
 
+**If `references/` and `scripts/` are not beside this file,** your platform copied `SKILL.md` on its own. They are in the
+Tuff Marketing repo checkout (`Tuff-House/Tuff-Marketing`), under `skills/tuff-marketing-languages/`; clone or pull it, and
+run the scripts from there.
+
 ## When to use
 
 - Starting a Russian, Arabic or other version of a source cut the owner has approved.
@@ -36,7 +40,7 @@ Not for: the source-language film (`tuff-marketing-film`), or first-time voice c
 | Strings | Per-language JSON keyed by stable ids. Scenes refer to named beats, never raw seconds. Code values are never translated |
 | Onsets | Forced alignment (WhisperX, MFA) wherever the language is supported |
 | Length | Budget each line to ±10 % of the source. Paid native reviewer. Back-translation for the client |
-| Audio | Tashkeel in Arabic TTS input. Two-pass loudnorm on every master |
+| Audio | Tashkeel in Arabic TTS input. Every master gets the family's one rule: one linear gain, a true-peak limiter only if that gain would pass the ceiling, never dynamic loudnorm (`master.py` / `loudness.py master`, −14 LUFS and −1.5 dBTP) |
 | Holds | Stretch holds rather than compress motion |
 | RTL markup | `dir="rtl"` with logical properties, bidi isolates, locally bundled fonts |
 | 3D and files | No Blender text objects for Arabic. Subtitles rendered in Remotion. Versioned file names |
@@ -54,7 +58,7 @@ Not for: the source-language film (`tuff-marketing-film`), or first-time voice c
 ## Pipeline, in order
 
 1. **Gate.** The source cut is owner-approved (hub rule). Then check product truth (next section).
-2. **Transcreate** with `tuff-marketing-script`. **Locked lines** are transcreated once per language, approved by the owner, recorded in brand pack §9, and then used verbatim like the source line; never re-transcreate them. Record the glossary and banned terms in §9: **`references/glossary-and-wording.md`**.
+2. **Transcreate** with `tuff-marketing-script`. **Locked lines** are transcreated once per language, approved by the owner, recorded in brand pack §9, and then used verbatim like the source line; never re-transcreate them. Seed the glossary from the product's own locale files, then record it and the banned terms in §9: **`references/glossary-and-wording.md`**. Check each row's beat order against the picture here, while rewording is still free (`references/retiming.md` §7).
 3. **Narration** with `tuff-marketing-voice-music`. Keep a `say` text (respelled for the engine) apart from the `show` text (screen and subtitles). Pass `say` as `--text` to `tts-take.mjs` and `check-take.mjs`; `show` goes to the strings table. Ear-check every take: **`references/tts-language-traps.md`**.
 4. **Cue file.** Scene spans come from the rows files; word onsets come from forced alignment or prefix/suffix transcripts (`onset-cuts.mjs`). Then add pause anchors and hand anchors. The exact steps, including the renders-only case, are in **`references/retiming.md` §2**.
 5. **Retime.** Choose holds-only or a smooth time map (below). `pace-check.ts` must pass, with every WARN read.
@@ -62,7 +66,7 @@ Not for: the source-language film (`tuff-marketing-film`), or first-time voice c
    - `node <skill>/scripts/strings-check.mjs strings/en.json strings/<lang>.json` must print `PASS: 0 missing, 0 unknown, 0 empty`. Then read its untranslated, Latin and unisolated-run lists.
    - Before translations land, `strings-check.mjs strings/en.json --pseudo arabic strings/pseudo.json` writes a stand-in table about 30 % longer. Render with it to find layout breaks.
    - **Font coverage:** confirm the brand's film font has the target script (its subsets, or the `fc-query` line in `references/rtl.md` §5). If it doesn't, the replacement face is an owner question: log it in `owner-questions.md`.
-   - Overflow sweep: run `frame-pairs.mjs` on a draft render and look at every pair. Fix with a shorter string of the same meaning first, then with a per-language constant.
+   - Overflow sweep: run `frame-pairs.mjs` on a draft render and look at every pair. In **our own** cards and overlays, fix with a shorter string of the same meaning first, then with a per-language constant. In a label that **reproduces the product UI**, keep the product's wording and fit it with a per-language type size or width (`references/glossary-and-wording.md` §3).
    - Custom lettering engines (handwriting, glyph paths) usually lack the new script. Plan a replacement.
 7. **Mirroring (RTL).** Use one mechanism for the whole film, and make and record a decision per scene: **`references/rtl.md`**.
 8. **Re-export the localized screens after the last string edit, then render the 3D plates.** Done the other way round, the plates show the old language.
@@ -73,6 +77,8 @@ Not for: the source-language film (`tuff-marketing-film`), or first-time voice c
 13. **Hand-off:** the hub's message plus the language extras (end of this file).
 
 **After replacing any take**, the clip length changed. Re-run onsets, the cue file, `pace-check`, the render, `frame-match` and the hand-anchor checks for that scene.
+
+**The source cut was revised after the language versions were built?** Don't rebuild them and don't patch them by hand: diff the two source cuts, carry the change list into each language, keep the approved takes, re-check the shared flags and per-language state, and prove the change landed in each language's frames. The path is **`references/source-cut-revisions.md`**.
 
 **Native reviewer `TBD` in §9:** follow the hub's owner-not-reachable rule. Log it in `owner-questions.md` and mark the version "written on assumptions". The native-review gate can't pass, and the hand-off says so.
 
@@ -130,7 +136,7 @@ find src public -newer .render-stamp -type f         # must print nothing
 - A language fix in a shared component moves every language, **including the approved source master**. Use a string change or a per-language constant (`CHIP_W[lang]`, offsets, line breaks) instead.
 - After any shared change, re-render **every approved master** (source and languages) and diff it against its approved version with `frame-pairs.mjs --regress`. That is a pixel diff that flags any 8×8 block more than 16 grey levels apart (`references/qa-and-review.md` §3), so don't rely on eyes for this check.
 - One agent owns shared code. Each language builder edits only its own strings, cue file, beds and plates, in its own worktree, and sends diffs to the owner of shared code.
-- Fresh worktrees lack gitignored media (plates, beds, renders). Build or link them before the first render.
+- Fresh worktrees lack gitignored media (plates, beds, renders). Rebuild, copy or **hard-link** them before the first render, and checksum the copies. A symlink out of the project 404s in Remotion (`<film>/references/render-and-master.md` §4).
 
 ## Right-to-left, in brief
 

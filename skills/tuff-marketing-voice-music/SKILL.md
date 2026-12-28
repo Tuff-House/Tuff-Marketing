@@ -10,6 +10,10 @@ description: Use when casting or recasting a narrator voice, generating, checkin
 The sound stage of the Tuff Marketing family: narrator casting, narration takes, music, mix and master.
 **REQUIRED BACKGROUND:** `tuff-marketing`. It covers the brand pack and the shared rules, including how finished audio reaches the owner.
 
+**If `references/` and `scripts/` are not beside this file,** your platform copied `SKILL.md` on its own. They are in the
+Tuff Marketing repo checkout (`Tuff-House/Tuff-Marketing`), under `skills/tuff-marketing-voice-music/`; clone or pull it, and
+run the scripts from there.
+
 **Core principle:** the owner casts by ear, in context, in small fair rounds. Everything else is measured. Every option is heard under the real narration, at matched loudness, next to the current pick. Fit, transcript, tempo, seams and loudness are numbers you check before anyone listens. The ear has the last word, and outside the source language that means a native ear.
 
 - **Inputs:**
@@ -56,7 +60,7 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
 | Run | It does |
 |---|---|
 | `node scripts/tts-take.mjs` | One Gemini TTS take plus a provenance JSON. No default voice; refuses to overwrite. |
-| `node scripts/check-take.mjs` | Fit, read-aloud guards, transcript and WER (en/ru/ar normalisation); writes `<take>.wav.check.json`. Exit 0 pass, 1 a check failed, 2 usage or unreadable input, 3 API or network failure (the take is unchecked, never a pass). |
+| `node scripts/check-take.mjs` | Fit, read-aloud guards, transcript and WER (`--lang` en/ru/ar/uz normalisation, scoring only: `scripts/text-fold.mjs`); writes `<take>.wav.check.json`. Exit 0 pass, 1 a check failed, 2 usage or unreadable input, 3 API or network failure (the take is unchecked, never a pass). |
 | `node scripts/lyria-option.mjs` | One Lyria music option plus provenance. One attempt; refuses to overwrite. |
 | `python3 scripts/beat-grid.py` | Measured BPM, first downbeat, and dB per bar (intro, lifts, ending). |
 | `python3 scripts/bar-cut.py` | A shorter or longer bed cut on bar lines, with every seam verified. |
@@ -67,6 +71,12 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
 - **Retries:** the TTS and transcript scripts try each request up to 4 times (429, 5xx, network); `--max-attempts N` caps that for a strict budget.
 - **The key:** `GEMINI_API_KEY_FILE` naming a file that holds it (preferred: an inline `GEMINI_API_KEY=…` on a command line can show in shell history and process listings), else `GEMINI_API_KEY`. It is sent only as the `x-goog-api-key` header, never in a URL, a log, a provenance file or the repo; error text prints it as `***`.
 - **Another engine?** Keep the method and every check; only the request changes. See `references/tts-takes.md`.
+- **The comparison normalisation is scoring only.** `--lang` folds spelling conventions in the two copies WER
+  compares (Arabic tashkeel and letter variants; Uzbek's 2026 Latin alphabet, legacy Latin, Cyrillic and
+  digits). The take's text, the stored transcript, the screen text and the subtitles are never rewritten.
+  Adding a language means a branch in `scripts/text-fold.mjs` and cases in `scripts/check-take.test.mjs`.
+- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (14 cases). Run it after
+  any change to the normalisation, and check that the en/ru/ar cases still pass.
 
 ## Casting rounds
 
