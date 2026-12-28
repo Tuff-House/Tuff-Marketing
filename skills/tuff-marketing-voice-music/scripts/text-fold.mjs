@@ -84,19 +84,38 @@ function uzOptionalBir(t) {
 // punctuation ([^\p{L}\p{N}\s']), so a bare '.' or ',' would not survive to tell the two forms apart.
 const UZ_SEPARATORS = {'.': 'nuqta', ',': 'vergul'};
 
+// A whole written number: an optional run of digits, then any number of separator-plus-digits groups, else a
+// bare digit run. The leading `\d*` is EMPTY for a decimal written without its leading zero (".05", ",5"), and
+// that is the point: matching the number form before the bare `\d+` fallback is what stops ".05", ".5" and "5"
+// from all expanding to "besh". A separator that follows a digit is always consumed by the group that starts at
+// that digit, because the scan runs left to right — so "0.05" is one match, never "0" plus ".05".
+const UZ_NUMBER_FORM = /\d*(?:[.,]\d+)+|\d+/gu;
+
+// A minus sign ('-' or U+2212) that belongs to the number: the punctuation strip drops the sign, so "-0,05"
+// and "0,05" would otherwise compare equal. It counts as a sign only directly before a digit or a
+// leading-separator decimal AND with no letter or digit in front of it, so a range ("5-7"), a hyphenated name
+// ("COVID-19") and a spaced dash ("2020 - 2021") all read exactly as they did before.
+const UZ_SIGN = /(?<![\p{L}\d])[-−](?=[.,]?\d)/gu;
+
 /**
- * Digit runs → Uzbek number words, but only where the run is a STANDALONE whole number.
- * A run inside a formatted number — a '.' or ',' with digits on both sides, as in "0,05", "1,5" or "1.000" —
- * keeps its digits, leading zeros and all, with the separators written out as marker words. Expanding each run
- * on its own would drop a fraction's leading zeros: "0,05" and "0,5" would both read "nol besh" and a wrong
- * amount would score as a perfect read. Digits plus the separator are injective — two different written
- * amounts can never produce the same tokens, and a cluster's digits never collide with an expanded integer
- * ("1.000" is `1 nuqta 000`, the bare "1000" is "ming"). The cost is that a formatted number no longer matches
- * its spoken words, which is the safe direction: a false mismatch only sends a number to the ear, where the
- * digit flag (`numbersFlag`) sends every number anyway.
+ * Digit runs → Uzbek number words, but only where the run is a STANDALONE whole number, and a minus sign →
+ * the word "minus".
+ * A run inside a formatted number — a '.' or ',' next to digits, as in "0,05", "1,5", "1.000" or a fraction
+ * written without its leading zero (".05") — keeps its digits, leading zeros and all, with the separators
+ * written out as marker words. Expanding each run on its own would drop a fraction's leading zeros: "0,05" and
+ * "0,5" would both read "nol besh" and a wrong amount would score as a perfect read. Digits plus the separator
+ * are injective — two different written amounts can never produce the same tokens, and a cluster's digits never
+ * collide with an expanded integer ("1.000" is `1 nuqta 000`, the bare "1000" is "ming"). The cost is that a
+ * formatted number no longer matches its spoken words, which is the safe direction: a false mismatch only sends
+ * a number to the ear, where the digit flag (`numbersFlag`) sends every number anyway.
+ * Sentence punctuation is unaffected, because a separator only joins the number when a digit follows it with no
+ * space: "besh. 5" and "5. 5" both read "besh besh". A '.' straight after a word ("yil.5") is read as a decimal
+ * separator rather than a full stop, which is a false mismatch against "yil. 5"; the alternative — ignoring a
+ * separator that follows a letter — would put "narx.05" and "narx.5" back on the same tokens, and a false
+ * equality between two amounts is the one outcome this fold must not produce.
  */
 function uzDigits(t) {
-	return t.replace(/\d+(?:[.,]\d+)+|\d+/gu, (m) => (/[.,]/.test(m)
+	return t.replace(UZ_SIGN, 'minus ').replace(UZ_NUMBER_FORM, (m) => (/[.,]/.test(m)
 		? m.replace(/[.,]/gu, (c) => ` ${UZ_SEPARATORS[c]} `)
 		: (m.length > 12 ? m : uzNumberWords(Number(m)))));
 }

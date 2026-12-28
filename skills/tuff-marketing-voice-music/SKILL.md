@@ -77,8 +77,9 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
   are never rewritten. Adding a language means a branch in `scripts/text-fold.mjs` and cases in
   `scripts/check-take.test.mjs`.
   **A fold must never make two different amounts equal** — give every number rule a negative case. A decimal or
-  a grouped number is left as digits for that reason; only a standalone integer becomes words.
-- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (16 cases). Run it after
+  a grouped number is left as digits for that reason; only a standalone integer becomes words, and the match
+  reads the whole numeric form — sign and separators included — so ".05", ".5" and "5" stay three amounts.
+- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (18 cases). Run it after
   any change to the normalisation, and check that the en/ru/ar cases still pass.
 
 ## Casting rounds

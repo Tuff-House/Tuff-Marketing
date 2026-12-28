@@ -97,6 +97,38 @@ test('uz: a decimal or grouped number keeps its digits, so two amounts never fol
 	assert.equal(wer('7500 va 0,05', 'Yetti ming besh yuz va 0,05', 'uz'), 0);
 });
 
+test('uz: a decimal written without its leading zero is still not the bare integer', () => {
+	// ".05", ".5" and "5" are three different amounts: a fallback digit run would expand all three to "besh"
+	assert.ok(wer('.05', '.5', 'uz') > 0);
+	assert.ok(wer('.05', '5', 'uz') > 0);
+	assert.ok(wer('.5', '5', 'uz') > 0);
+	assert.ok(wer(',05', ',5', 'uz') > 0); // the decimal comma Uzbek writes
+	assert.ok(wer("Narxi ,05 so'm.", "Narxi ,5 so'm.", 'uz') > 0);
+	assert.deepEqual(tokens('.05', 'uz'), ['nuqta', '05']);
+	assert.deepEqual(tokens('.5', 'uz'), ['nuqta', '5']);
+	assert.deepEqual(tokens(',05', 'uz'), ['vergul', '05']);
+	// the same written amount on both sides still scores 0
+	assert.equal(wer('Narxi .05', 'Narxi .05', 'uz'), 0);
+	// sentence punctuation is not a decimal separator: a digit has to follow it with no space
+	assert.equal(uzFold('Besh. 5'), 'besh. besh');
+	assert.equal(wer('Besh. 5', '5. besh', 'uz'), 0);
+	assert.equal(uzFold('Shu yil, 5 ta stol.'), 'shu yil, besh ta stol.');
+});
+
+test('uz: a minus sign is kept as a word, so a negative amount is not the positive one', () => {
+	assert.ok(wer('-0.05', '0.05', 'uz') > 0);
+	assert.ok(wer('-5', '5', 'uz') > 0);
+	assert.ok(wer('−5', '5', 'uz') > 0); // U+2212, which the punctuation strip would also drop
+	assert.equal(uzFold('-5'), 'minus besh');
+	assert.equal(uzFold('-0,05'), 'minus 0 vergul 05');
+	assert.equal(wer('-5', 'Minus besh', 'uz'), 0); // and it reads as the spoken word
+	// a hyphen that is not a sign is left where it was: a range, a hyphenated name, a spaced dash
+	assert.equal(uzFold('5-7 stol'), 'besh-yetti stol');
+	assert.equal(uzFold('COVID-19'), "covid-o'n to'qqiz");
+	assert.equal(uzFold('2020 - 2021'), 'ikki ming yigirma - ikki ming yigirma bir');
+	assert.deepEqual(tokens('5-7 stol', 'uz'), ['besh', 'yetti', 'stol']); // the hyphen splits, as before
+});
+
 test('uz: an acronym keeps its Uzbek suffix when the transcriber writes it apart', () => {
 	assert.equal(wer('AI’dan foydalaning.', 'AI dan foydalaning.', 'uz'), 0);
 	// The same acronym in all three spellings splits the same way, so the suffix never costs an error

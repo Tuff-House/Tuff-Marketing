@@ -77,11 +77,23 @@ language with a live alphabet reform or two scripts (Serbian, Kazakh, Azerbaijan
     that is not itself a number word — and only before a whole "yuz" or "ming", never a prefix of "yuzaki".
   - **Only a standalone whole number is expanded into words.** Expanding each digit run on its own loses a
     fraction's leading zeros: "0,05" and "0,5" both become "nol besh", and a read of the wrong amount scores
-    0. A number written with a "." or "," between digits — a decimal or a grouped "1.000" — keeps its digits
-    instead, with the separator written out as a marker word so it survives the punctuation strip. Two
-    different written amounts then cannot produce the same tokens. Such a number no longer matches its spoken
-    words, which is the safe direction: a false mismatch only sends a number to the ear, where the digit flag
-    sends every number anyway. A false match hides a wrong price.
+    0. A number written with a "." or "," next to digits — a decimal, a grouped "1.000", or a fraction written
+    without its leading zero (".05", ",5") — keeps its digits instead, with the separator written out as a
+    marker word so it survives the punctuation strip. Two different written amounts then cannot produce the
+    same tokens. Such a number no longer matches its spoken words, which is the safe direction: a false
+    mismatch only sends a number to the ear, where the digit flag sends every number anyway. A false match
+    hides a wrong price.
+    - **Match the whole numeric form, never a digit run inside it.** A rule that falls back to "any digits" is
+      what makes ".05", ".5" and "5" all read "besh". Recognise the complete form — sign, digits, separators —
+      before the fallback.
+    - **The sign is part of the amount.** The punctuation strip drops a "-" or a "−" (U+2212), so "-0,05" and
+      "0,05" compare equal unless the sign is kept as a marker word ("minus"). It counts as a sign only
+      directly before a digit and with no letter or digit in front of it, so a range ("5-7") and a hyphenated
+      name ("COVID-19") are left as they were.
+    - **A separator only joins a number when a digit follows it with no space,** so ordinary sentence
+      punctuation is safe: "besh. 5" and "5. besh" still agree. The cost is that a "." straight after a word
+      ("yil.5") reads as a decimal point and mismatches "yil. 5" — a false mismatch, which is the price of not
+      letting "narx.05" and "narx.5" land on the same tokens.
 - **A geminate stop reads as a pause.** The doubled q in «töqqiz» is a ~0.12 s silence, so a silence detector
   counts it as a phrase break. A gap count is not a phrase count: corroborate a candidate split by checking that
   letters-per-second is consistent either side of it before you anchor a beat there.
