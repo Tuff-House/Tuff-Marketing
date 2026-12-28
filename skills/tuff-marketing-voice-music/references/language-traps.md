@@ -71,13 +71,19 @@ language with a live alphabet reform or two scripts (Serbian, Kazakh, Azerbaijan
   spelling to change the read; change the style prompt or the words.
 - **Digits.** The transcriber writes "7500" where the line has words, and words where the line has digits.
   Spell every number out in `say`, and keep the digit flag's ear check.
+  - **A number fold must never make two amounts equal.** Uzbek drops the "bir" that *opens* a phrase ("bir
+    ming" = "ming"), but the same word inside a compound is a digit: "yigirma bir ming" is 21,000, and dropping
+    it there scores a read of 20,000 as perfect. The fold drops it only at the start of a phrase — after a word
+    that is not itself a number word — and only before a whole "yuz" or "ming", never a prefix of "yuzaki".
 - **A geminate stop reads as a pause.** The doubled q in «töqqiz» is a ~0.12 s silence, so a silence detector
   counts it as a phrase break. A gap count is not a phrase count: corroborate a candidate split by checking that
   letters-per-second is consistent either side of it before you anchor a beat there.
 - **Vowels the transcript can't show.** ö heard as u (börni → burni) transcribes as a plausible word. It goes on
   the listen list, like a wrong Arabic case ending.
 - **An acronym with an Uzbek suffix** («AI’dan») comes back as two words ("AI dan"). That is the transcriber's
-  convention, not a misread; the fold joins them.
+  convention, not a misread; the fold joins them. The rule counts **capitals in any alphabet**, so «MÇJ’dan»,
+  «MCHJ’dan» and «МЧЖ’дан» all split the same way; an ASCII-only rule splits only one of the three and the
+  other two cost two errors each. Two capitals are the threshold, so a legacy «Oʻn» or «Gʻoya» is left alone.
 - **Length.** One Uzbek film's narration measured about 2.1 words/s against 2.5 for English. Measure it per
   language (§5 of `tts-language-traps.md` in `tuff-marketing-languages`) rather than assuming the source rate.
 - **Fonts.** The 2026 letters need a face with the latin-ext subset. Many display and handwriting faces are

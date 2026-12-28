@@ -8,8 +8,9 @@ they change. Nothing here is published: a cutdown is a draft for the owner (`tuf
 
 ## 1. Re-layout, never a blind crop
 
-A centre crop of 16:9 to 9:16 throws away 56 % of the width. In a product film that is where the UI, the
-headline and the logo live, so the crop delivers a cut with half a screen and a clipped word in it.
+A centre crop of 16:9 to 9:16 at full height keeps 81/256 of the width — about 32 % — and throws away **about
+68 %** of it (1920×1080 → 608×1080). In a product film that is where the UI, the headline and the logo live, so
+the crop delivers a cut with a sliver of a screen and a clipped word in it.
 
 Pick per film, in this order:
 

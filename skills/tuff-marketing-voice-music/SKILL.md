@@ -75,7 +75,8 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
   compares (Arabic tashkeel and letter variants; Uzbek's 2026 Latin alphabet, legacy Latin, Cyrillic and
   digits). The take's text, the stored transcript, the screen text and the subtitles are never rewritten.
   Adding a language means a branch in `scripts/text-fold.mjs` and cases in `scripts/check-take.test.mjs`.
-- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (14 cases). Run it after
+  **A fold must never make two different amounts equal** — give every number rule a negative case.
+- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (15 cases). Run it after
   any change to the normalisation, and check that the en/ru/ar cases still pass.
 
 ## Casting rounds
@@ -154,10 +155,10 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
 | Under the narrator | Duck −7 dB: down over the 0.5 s before the voice, back up over 0.7 s after it (`duck.py`) |
 | Under a second voice (an in-film character or a demo voice) | Duck −10 dB |
 | Sound effects | Sparse: big transitions only, never two within about 1 s, at least 20 dB under the narrator |
-| Master (web) | `loudness.py master` to −14 LUFS, −1.5 dBTP: one gain, then a true-peak limiter only if that gain would pass the ceiling. Never loudnorm or any dynamic normalisation on a mix. |
+| Master (web) | `loudness.py master` to −14 LUFS, −1.5 dBTP: one gain, then a true-peak limiter only if that gain would pass the **working ceiling** — the ceiling less `--encode-headroom` (0.5 dB for AAC, 0 for `.wav`), because the lossy encode raises the peak. Never loudnorm or any dynamic normalisation on a mix. |
 
 - **The voice's lead:** measure it (`loudness.py measure` with the narration spans, on the stems) and judge it by ear; record the approved value in §7. No fixed range is given here.
-- **A master that WARNs or FAILs** means rebalance, not a harder limit: cap the take peaks, or, in a cut that is mostly music, ask the owner for a lower target. Measured cases and the recipes: `references/mix-and-master.md`.
+- **Read the FAIL before reacting to it — the two have different fixes.** A delivered true peak over the ceiling is an **encode overshoot**: the mix is fine, so raise `--encode-headroom` (the FAIL line names a lower bound to try; the overshoot is not linear in the headroom, so raise it again if it repeats) and master again as a new version. A WARN that the limiter took more than 6 dB off the peaks is **excessive limiting**: rebalance, not a harder limit — cap the take peaks, or, in a cut that is mostly music, ask the owner for a lower target. Measured cases and the recipes: `references/mix-and-master.md`.
 - Music events and visual hits land on the beat grid's downbeats. The narration never moves to meet the music (`tuff-marketing-film`).
 - Broadcast and cinema use other targets (EBU R128 is −23 LUFS, ATSC is −24). Ask before mastering for them.
 

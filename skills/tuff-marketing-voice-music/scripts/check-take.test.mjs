@@ -50,17 +50,47 @@ test('uz: digits and their words are the same, in either direction', () => {
 	assert.equal(uzNumberWords(2026), 'ikki ming yigirma olti');
 	assert.equal(uzNumberWords(0), 'nol');
 	assert.equal(uzNumberWords(905), "to'qqiz yuz besh");
-	// A leading "bir" before yuz or ming is optional in Uzbek, so the fold drops it on both sides
+	// A "bir" that OPENS a number phrase is optional in Uzbek, so the fold drops it on both sides
 	assert.equal(uzNumberWords(100), 'bir yuz');
 	assert.equal(uzFold('100 ta stol'), 'yuz ta stol');
 	assert.equal(wer('Bir yuz besh', '105', 'uz'), 0);
+	assert.equal(wer('Bir ming', 'Ming', 'uz'), 0);
+	assert.equal(wer('Bir yuz', 'Yuz', 'uz'), 0);
+	assert.equal(wer("1000 so'm", "Ming so'm", 'uz'), 0);
+	assert.equal(uzFold('1000'), 'ming');
+});
+
+test('uz: a compound number keeps its "bir", so a wrong amount still scores', () => {
+	// "yigirma bir ming" is 21,000: fold the digit away and 20,000 would score as a perfect read
+	assert.equal(uzNumberWords(21000), 'yigirma bir ming');
+	assert.equal(uzFold('21000'), 'yigirma bir ming');
+	assert.ok(wer('Yigirma bir ming', 'Yigirma ming', 'uz') > 0);
+	assert.ok(wer("21000 so'm", "20000 so'm", 'uz') > 0);
+	assert.ok(wer('Uch yuz bir ming', 'Uch yuz ming', 'uz') > 0);
+	assert.ok(wer('301000', '300000', 'uz') > 0);
+	// and the digits still read as the spoken compound, in either direction
+	assert.equal(wer('Ikki yuz bir ming', '201000', 'uz'), 0);
+	assert.equal(wer('Yigirma bir ming', '21000', 'uz'), 0);
+	// a word that merely begins with yuz or ming is not a number
+	assert.equal(uzFold('bir yuzaki gap'), 'bir yuzaki gap');
+	assert.equal(uzFold('bir minglab stol'), 'bir minglab stol');
 });
 
 test('uz: an acronym keeps its Uzbek suffix when the transcriber writes it apart', () => {
 	assert.equal(wer('AI’dan foydalaning.', 'AI dan foydalaning.', 'uz'), 0);
+	// The same acronym in all three spellings splits the same way, so the suffix never costs an error
+	assert.equal(wer('MÇJ’dan', 'MCHJ’dan', 'uz'), 0);
+	assert.equal(wer('MÇJ’dan', 'МЧЖ’дан', 'uz'), 0);
+	assert.equal(wer('MÇJ’dan', 'MCHJ dan', 'uz'), 0);
+	assert.equal(uzFold('MÇJ’dan'), 'mchj dan');
+	assert.equal(uzFold('MCHJ’dan'), 'mchj dan');
+	assert.equal(uzFold('МЧЖ’дан'), 'mchj dan');
 	// Two capitals are needed, so a legacy word is never split: O'n stays one word
 	assert.equal(uzFold("O'n"), "o'n");
 	assert.equal(uzFold('Ön'), "o'n");
+	assert.equal(uzFold("G'oya"), "g'oya");
+	assert.equal(uzFold('Ğoya'), "g'oya");
+	assert.equal(wer("G'oya", 'Ğoya', 'uz'), 0);
 });
 
 test('uz: real misreads still score', () => {

@@ -15,14 +15,26 @@ Decide per shot, and write the decision in `film-decisions.md`.
 |---|---|
 | A real interaction: a response arriving, a gesture, a live animation nobody would believe as a mock-up | Any frame whose text must be readable at full screen, or must change per language |
 | The product's own feel: its spacing, its motion, its chrome | A screen that must be re-rendered for several languages or aspects |
-| A screen the film claims exists today | A screen that does not exist yet, or exists only behind a flag |
+| A screen the film claims exists today | **That same released screen**, rebuilt faithfully, where a capture cannot carry it |
 | A hero shot where "this is the actual app" is the point | Anything that would be low-resolution, mid-animation or cropped wrong in a capture |
+
+Both columns are the **released** product. A rebuild is a different way of photographing a screen that exists,
+never a way of showing one that does not.
 
 - **Never a photographed screen and never a low-resolution one.** Capture at 2–3× the delivery size and
   convert to the film's constant frame rate; a variable-frame-rate screen recording has no place on a
   Remotion timeline.
 - A rebuilt screen is still a product claim: it shows only what the product does today, with the product's own
   wording (`tuff-marketing-languages`, that skill's `references/glossary-and-wording.md`).
+- **A screen that does not exist yet, or exists only behind a flag, is not a rebuild — it is a concept,** and
+  §7 keeps it out of frame by default. It is allowed only when both of these hold, and it is **Mocked** or
+  **Spec-only** in `film-decisions.md` and in the hand-off either way:
+  1. the owner has approved that specific shot in writing, as a concept (§2);
+  2. the shot carries an on-screen disclosure where the screen is ("concept", "in development", "coming soon"),
+     readable in the delivered size and in every language version.
+
+  Without both, it does not go in the film. Nothing about it is ever worded as what the product does today, and
+  a concept never appears in a shot whose point is "this is the actual app".
 
 ## 2. Written owner GO, before anything launches
 
@@ -34,6 +46,7 @@ List what needs the owner's word, get it in writing, and do not start a stage wi
 | A demo account or tenant, issued from the product's own admin as a **fictional** application | A public sign-up form creates a real lead; a real customer's account is never a set |
 | Writes inside that demo tenant (resets, seeded content, extra users) | Someone owns that environment |
 | Any feature the shoot needs switched on, and any spend it causes | Both are the owner's call |
+| A concept or not-yet-released screen in any shot, and the disclosure wording that goes on it | It is not what the product does today (§1) |
 | Screen-recording and accessibility permissions on the machine | The OS prompts a human |
 | A human voice for any shot where a person speaks to the product | Never a TTS voice for a user |
 | Naming and the legal line on screen, and that no real customer data appears | Honesty |
@@ -103,7 +116,8 @@ session dies with it), and keep developer overlays out of frame.
 - Raw JSON, debug keys, internal ids, error toasts, empty states, loading skeletons.
 - Developer-tool overlays: warning boxes, a dev menu, a dev-server picker, a hot-reload badge.
 - OS notifications, other apps' banners, the time or battery where it contradicts the shot.
-- Anything in review, behind a flag, or superseded by a newer design.
+- Anything in review, behind a flag, or superseded by a newer design — unless it is an approved, disclosed
+  concept shot under §1, and labelled Mocked or Spec-only in the hand-off.
 - Any figure, price or result not in brand pack §3, and any two figures whose meanings differ shown side by
   side.
 - Real customer data, real people's faces and names, and the production environment in any form.

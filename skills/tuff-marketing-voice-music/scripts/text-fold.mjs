@@ -53,6 +53,33 @@ export function uzNumberWords(value) {
 	return out.join(' ');
 }
 
+// Every Uzbek word that can be part of a number, in the legacy spelling the fold produces. Digits expand into
+// these same words, so an expanded "21000" is read exactly like the spoken "yigirma bir ming".
+const UZ_NUMBER_WORDS = new Set([...UZ_UNITS, ...UZ_TENS.slice(1), 'yuz', 'ming', 'million', 'milliard']);
+
+/**
+ * Drop a "bir" that OPENS a number phrase right before yuz or ming: "bir yuz" = "yuz", "bir ming" = "ming".
+ * Inside a compound the same word is a units digit and has to stay — "yigirma bir ming" is 21,000, and folding
+ * it to "yigirma ming" would score 20,000 as a perfect read. So it goes only at the start of the text or after
+ * a word that is not itself a number word, and only where the next word is exactly "yuz" or "ming": "yuzaki",
+ * "minglab" and "yuzta" are not numbers.
+ */
+function uzOptionalBir(t) {
+	const words = [...t.matchAll(/[\p{L}\p{N}']+/gu)];
+	let [out, cut] = ['', 0];
+	for (let k = 0; k < words.length; k++) {
+		const next = words[k + 1];
+		if (words[k][0] !== 'bir' || !next || (next[0] !== 'yuz' && next[0] !== 'ming')) continue;
+		// only a plain gap between the two words: a comma or a bracket means they are not one phrase
+		if (!/^\s+$/.test(t.slice(words[k].index + words[k][0].length, next.index))) continue;
+		const prev = words[k - 1]?.[0];
+		if (prev !== undefined && UZ_NUMBER_WORDS.has(prev)) continue; // a compound's units digit: keep it
+		out += t.slice(cut, words[k].index);
+		cut = next.index;
+	}
+	return out + t.slice(cut);
+}
+
 /**
  * Uzbek text (2026 Latin, legacy Latin or Cyrillic) → one lower-cased legacy-Latin comparison form.
  * Digits become words, because the transcriber writes "7500" where the script has words and the other way
@@ -61,8 +88,9 @@ export function uzNumberWords(value) {
 export function uzFold(text) {
 	let t = text.normalize('NFC')
 		// An acronym's Uzbek suffix: the transcriber writes "AI dan" where the script has "AI’dan". Two or more
-		// capitals before the mark, so a legacy "O'n" or "G'oya" is untouched (one capital).
-		.replace(new RegExp(`([A-Z]{2,})[${UZ_APOSTROPHES}](?=\\p{Ll})`, 'gu'), '$1 ')
+		// CAPITALS of any alphabet before the mark, so the 2026 "MÇJ’dan", the legacy "MCHJ’dan" and the
+		// Cyrillic "МЧЖ’дан" all split the same way; a legacy "O'n" or "G'oya" is untouched (one capital).
+		.replace(new RegExp(`(\\p{Lu}{2,})[${UZ_APOSTROPHES}](?=\\p{Ll})`, 'gu'), '$1 ')
 		.replace(/İ/gu, 'i') // Turkish İ, before lower-casing: toLowerCase would give i + U+0307
 		.toLowerCase();
 	// Cyrillic е: "ye" at the start of a word and after a vowel, "e" after a consonant.
@@ -70,10 +98,9 @@ export function uzFold(text) {
 		.replace(/[Ѐ-ӿ]/gu, (c) => UZ_CYRILLIC[c] ?? c)
 		.replace(/[öğşçșı]/gu, (c) => UZ_NEW_LETTERS[c])
 		.replace(new RegExp(`[${UZ_APOSTROPHES}]`, 'gu'), "'")
-		// A leading "bir" before yuz or ming is optional in Uzbek ("bir yuz" = "yuz"), including after expansion.
-		.replace(/\bbir (?=yuz|ming)/gu, '');
-	return t.replace(/\d+/gu, (d) => (d.length > 12 ? d : uzNumberWords(Number(d))))
-		.replace(/\bbir (?=yuz|ming)/gu, '');
+		// Digits before the "bir" rule, so both sides are judged on one stream of number words.
+		.replace(/\d+/gu, (d) => (d.length > 12 ? d : uzNumberWords(Number(d))));
+	return uzOptionalBir(t);
 }
 
 // ---------------------------------------------------------------------------------------- Tokens and WER

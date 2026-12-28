@@ -40,7 +40,7 @@ Not for: the source-language film (`tuff-marketing-film`), or first-time voice c
 | Strings | Per-language JSON keyed by stable ids. Scenes refer to named beats, never raw seconds. Code values are never translated |
 | Onsets | Forced alignment (WhisperX, MFA) wherever the language is supported |
 | Length | Budget each line to ±10 % of the source. Paid native reviewer. Back-translation for the client |
-| Audio | Tashkeel in Arabic TTS input. Every master gets the family's one rule: one linear gain, a true-peak limiter only if that gain would pass the ceiling, never dynamic loudnorm (`master.py` / `loudness.py master`, −14 LUFS and −1.5 dBTP) |
+| Audio | Tashkeel in Arabic TTS input. Every master gets the family's one rule: one linear gain, a true-peak limiter only if that gain would pass the **working** ceiling (the −1.5 dBTP ceiling less the encode headroom, 0.5 dB for AAC), never dynamic loudnorm (`master.py` / `loudness.py master`, −14 LUFS; the gate is the re-measure of the delivered file) |
 | Holds | Stretch holds rather than compress motion |
 | RTL markup | `dir="rtl"` with logical properties, bidi isolates, locally bundled fonts |
 | 3D and files | No Blender text objects for Arabic. Subtitles rendered in Remotion. Versioned file names |
