@@ -80,10 +80,32 @@ function uzOptionalBir(t) {
 	return out + t.slice(cut);
 }
 
+// A decimal or grouping separator inside a number, as a marker WORD: the tokenisation below strips
+// punctuation ([^\p{L}\p{N}\s']), so a bare '.' or ',' would not survive to tell the two forms apart.
+const UZ_SEPARATORS = {'.': 'nuqta', ',': 'vergul'};
+
+/**
+ * Digit runs → Uzbek number words, but only where the run is a STANDALONE whole number.
+ * A run inside a formatted number — a '.' or ',' with digits on both sides, as in "0,05", "1,5" or "1.000" —
+ * keeps its digits, leading zeros and all, with the separators written out as marker words. Expanding each run
+ * on its own would drop a fraction's leading zeros: "0,05" and "0,5" would both read "nol besh" and a wrong
+ * amount would score as a perfect read. Digits plus the separator are injective — two different written
+ * amounts can never produce the same tokens, and a cluster's digits never collide with an expanded integer
+ * ("1.000" is `1 nuqta 000`, the bare "1000" is "ming"). The cost is that a formatted number no longer matches
+ * its spoken words, which is the safe direction: a false mismatch only sends a number to the ear, where the
+ * digit flag (`numbersFlag`) sends every number anyway.
+ */
+function uzDigits(t) {
+	return t.replace(/\d+(?:[.,]\d+)+|\d+/gu, (m) => (/[.,]/.test(m)
+		? m.replace(/[.,]/gu, (c) => ` ${UZ_SEPARATORS[c]} `)
+		: (m.length > 12 ? m : uzNumberWords(Number(m)))));
+}
+
 /**
  * Uzbek text (2026 Latin, legacy Latin or Cyrillic) → one lower-cased legacy-Latin comparison form.
- * Digits become words, because the transcriber writes "7500" where the script has words and the other way
- * round. Never show or store the result.
+ * Whole numbers written in digits become words, because the transcriber writes "7500" where the script has
+ * words and the other way round; a decimal or grouped number keeps its digits (see `uzDigits`). Never show or
+ * store the result.
  */
 export function uzFold(text) {
 	let t = text.normalize('NFC')
@@ -97,10 +119,9 @@ export function uzFold(text) {
 	t = t.replace(/е/gu, (_m, at) => (/[аеёиоуўэюяы]/u.test(t[at - 1] ?? '') || !/\p{L}/u.test(t[at - 1] ?? '') ? 'ye' : 'e'))
 		.replace(/[Ѐ-ӿ]/gu, (c) => UZ_CYRILLIC[c] ?? c)
 		.replace(/[öğşçșı]/gu, (c) => UZ_NEW_LETTERS[c])
-		.replace(new RegExp(`[${UZ_APOSTROPHES}]`, 'gu'), "'")
-		// Digits before the "bir" rule, so both sides are judged on one stream of number words.
-		.replace(/\d+/gu, (d) => (d.length > 12 ? d : uzNumberWords(Number(d))));
-	return uzOptionalBir(t);
+		.replace(new RegExp(`[${UZ_APOSTROPHES}]`, 'gu'), "'");
+	// Digits before the "bir" rule, so both sides are judged on one stream of number words.
+	return uzOptionalBir(uzDigits(t));
 }
 
 // ---------------------------------------------------------------------------------------- Tokens and WER

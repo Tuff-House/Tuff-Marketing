@@ -73,10 +73,12 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
 - **Another engine?** Keep the method and every check; only the request changes. See `references/tts-takes.md`.
 - **The comparison normalisation is scoring only.** `--lang` folds spelling conventions in the two copies WER
   compares (Arabic tashkeel and letter variants; Uzbek's 2026 Latin alphabet, legacy Latin, Cyrillic and
-  digits). The take's text, the stored transcript, the screen text and the subtitles are never rewritten.
-  Adding a language means a branch in `scripts/text-fold.mjs` and cases in `scripts/check-take.test.mjs`.
-  **A fold must never make two different amounts equal** — give every number rule a negative case.
-- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (15 cases). Run it after
+  whole numbers written in digits). The take's text, the stored transcript, the screen text and the subtitles
+  are never rewritten. Adding a language means a branch in `scripts/text-fold.mjs` and cases in
+  `scripts/check-take.test.mjs`.
+  **A fold must never make two different amounts equal** — give every number rule a negative case. A decimal or
+  a grouped number is left as digits for that reason; only a standalone integer becomes words.
+- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (16 cases). Run it after
   any change to the normalisation, and check that the en/ru/ar cases still pass.
 
 ## Casting rounds

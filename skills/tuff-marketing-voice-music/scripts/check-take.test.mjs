@@ -76,6 +76,27 @@ test('uz: a compound number keeps its "bir", so a wrong amount still scores', ()
 	assert.equal(uzFold('bir minglab stol'), 'bir minglab stol');
 });
 
+test('uz: a decimal or grouped number keeps its digits, so two amounts never fold equal', () => {
+	// Expanding each digit run on its own drops a fraction's leading zeros: 0,05 and 0,5 both read "nol besh"
+	assert.ok(wer('0,05', '0,5', 'uz') > 0); // the decimal comma Uzbek writes
+	assert.ok(wer('0.05', '0.5', 'uz') > 0);
+	assert.ok(wer('1.01', '1.1', 'uz') > 0);
+	assert.ok(wer("Narxi 1,05 million so'm.", "Narxi 1,5 million so'm.", 'uz') > 0);
+	// a grouping separator is not the same written amount as the bare integer either
+	assert.ok(wer('1.000', '1000', 'uz') > 0);
+	assert.ok(wer('1.000.000', '1000000', 'uz') > 0);
+	// the digits and the separator survive the punctuation strip, which is what keeps the two forms apart
+	assert.deepEqual(tokens('0,05', 'uz'), ['0', 'vergul', '05']);
+	assert.deepEqual(tokens('0,5', 'uz'), ['0', 'vergul', '5']);
+	assert.deepEqual(tokens('1.000', 'uz'), ['1', 'nuqta', '000']);
+	// the same written number on both sides still scores 0, in any of the three alphabets
+	assert.equal(wer("Narxi 1,5 million so'm.", "Narxi 1,5 million so'm.", 'uz'), 0);
+	assert.equal(wer("Narxi 1,5 million so'm.", 'Нархи 1,5 миллион сўм.', 'uz'), 0);
+	// and a standalone whole number beside a formatted one is still expanded into its words
+	assert.equal(uzFold('7500 va 0,05'), 'yetti ming besh yuz va 0 vergul 05');
+	assert.equal(wer('7500 va 0,05', 'Yetti ming besh yuz va 0,05', 'uz'), 0);
+});
+
 test('uz: an acronym keeps its Uzbek suffix when the transcriber writes it apart', () => {
 	assert.equal(wer('AI’dan foydalaning.', 'AI dan foydalaning.', 'uz'), 0);
 	// The same acronym in all three spellings splits the same way, so the suffix never costs an error
