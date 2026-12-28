@@ -17,6 +17,10 @@ rendered video frame by frame.
 **REQUIRED BACKGROUND:** `tuff-marketing`, which covers the brand pack and the shared rules (versioned renders,
 open the file without auto-playing it, source language first). Its rules are not repeated here.
 
+**If `references/` and `scripts/` are not beside this file,** your platform copied `SKILL.md` on its own. They are in the
+Tuff Marketing repo checkout (`Tuff-House/Tuff-Marketing`), under `skills/tuff-marketing-film/`; clone or pull it, and
+run the scripts from there.
+
 | Before this skill | After or beside it |
 |---|---|
 | `tuff-marketing-script`: the approved spec (rows, cards, cut key) | `tuff-marketing-languages`: other languages, right-to-left, subtitles, time maps |
@@ -45,6 +49,10 @@ Each stage passes its gate before the next one starts. Scripts live in this skil
   locked line or an approved claim. The full build (stage 3 on) waits for the approved script and takes.
 - A new scene in an approved look skips stages 1 and 2 but gets a true-pace proof of the rows it changes.
 - **No rows file, no build and no QA verdict.** Stop and make it (stage 3).
+- **Filming the real product's screens** (demo accounts, staging not production, per-language capture, the
+  never-in-frame list, capture against rebuild): **`references/app-capture.md`**, before stage 4.
+- **A vertical social cutdown** of a finished film (9:16, 1:1, 4:5, burned-in captions) re-lays-out its scenes
+  instead of cropping them: **`references/vertical-cutdowns.md`**.
 
 ## Film decisions
 
@@ -76,7 +84,7 @@ Keep one table per film in the project, `film-decisions.md`, one line per decisi
 | Language time map | `tuff-marketing-languages` `time-map.ts`; `pace-check.ts`: no speed change above 0.25 within 0.2 s |
 | Type at final framing | body ≥ 24 px on push-ins; locked lines ≥ 64 px; legal line ≥ 14 px |
 | Motion blur | moves only; 180° shutter; opaque stack 1, 1/2, 1/3 …; samples follow the speed (≤ 14) |
-| Master | gain to −14 LUFS; true-peak limiter only if the peak would pass −1.5 dBTP; never dynamic loudnorm |
+| Master | gain to −14 LUFS; true-peak limiter only if the peak would pass the working ceiling (−1.5 dBTP less 0.5 dB of encoder headroom); never dynamic loudnorm |
 | Gates | freeze ui 1.5 / type 3.0 / hold 3.5 s (whole freeze, strictest kind) · luma jump ≤ 40 · VO found within 30 ms |
 
 ## Scripts
@@ -120,6 +128,8 @@ through its interpreter. Every script has `--help`.
 | Reporting the listen-through as passed without listening | say so, and ask the owner for it |
 | A missing per-language file silently falls back | log which file each loader used; check before a full render |
 | Rendering in a fresh worktree or clone | it lacks the ignored media; rebuild from the README table |
+| Symlinking plates or beds into a worktree's `public/` | Remotion 404s a symlink out of the project: hard-link or copy, then checksum (`render-and-master.md` §4) |
+| A full render in the foreground, or two at once | one detached job at a time, with a log and a completion marker; after an out-of-memory kill, lower `--concurrency` (§5) |
 
 ## Owner hand-off (film additions to the tuff-marketing shape)
 

@@ -4,7 +4,8 @@
 Gates (defaults match the tuff-marketing-film skill; flags change them):
   duration  the VIDEO's frames / fps match --expect-sec (the rows total) within one frame; the
             container can run longer because of the audio, so it is only reported
-  loudness  integrated --lufs +/- --tol LUFS, true peak <= --tp dBTP
+  loudness  integrated --lufs +/- --tol LUFS, true peak <= --tp dBTP (default -1.5, the family's
+            delivery ceiling: master.py and loudness.py master to the same number)
   black     no black segment >= 0.1 s, except within --edge-sec of either end or inside a span with "black": true
   freeze    each WHOLE freeze is judged against the strictest span kind it touches: ui 1.5 s, type 3.0 s,
             hold 3.5 s (time outside every span counts as ui); only time inside "end" spans is exempt
@@ -16,7 +17,7 @@ Freezes are measured on --crop x,y,w,h (source pixels) when given: crop to the c
 motion (a clock hand, a caret) counts. Every freeze FAIL needs a look on a move sheet before any fix.
 
 Usage: python3 check_render.py film-v3.mp4 [--fps 60] [--spans spans.json] [--expect-sec 229.5]
-       [--crop 960,0,960,1080] [--freeze-db -50] [--lufs -14] [--tol 1] [--tp -1.0] [--edge-sec 1.0]
+       [--crop 960,0,960,1080] [--freeze-db -50] [--lufs -14] [--tol 1] [--tp -1.5] [--edge-sec 1.0]
 Exit code 1 on any failure, 2 on bad input.
 """
 import argparse, json, os, re, shutil, subprocess, sys
@@ -51,7 +52,7 @@ def main():
     ap.add_argument('--freeze-db', type=float, default=-50)
     ap.add_argument('--lufs', type=float, default=-14.0)
     ap.add_argument('--tol', type=float, default=1.0)
-    ap.add_argument('--tp', type=float, default=-1.0)
+    ap.add_argument('--tp', type=float, default=-1.5, help='true-peak ceiling, dBTP')
     ap.add_argument('--edge-sec', type=float, default=1.0)
     a = ap.parse_args()
     if not os.path.isfile(a.file):

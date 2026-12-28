@@ -10,6 +10,10 @@ description: Use when casting or recasting a narrator voice, generating, checkin
 The sound stage of the Tuff Marketing family: narrator casting, narration takes, music, mix and master.
 **REQUIRED BACKGROUND:** `tuff-marketing`. It covers the brand pack and the shared rules, including how finished audio reaches the owner.
 
+**If `references/` and `scripts/` are not beside this file,** your platform copied `SKILL.md` on its own. They are in the
+Tuff Marketing repo checkout (`Tuff-House/Tuff-Marketing`), under `skills/tuff-marketing-voice-music/`; clone or pull it, and
+run the scripts from there.
+
 **Core principle:** the owner casts by ear, in context, in small fair rounds. Everything else is measured. Every option is heard under the real narration, at matched loudness, next to the current pick. Fit, transcript, tempo, seams and loudness are numbers you check before anyone listens. The ear has the last word, and outside the source language that means a native ear.
 
 - **Inputs:**
@@ -56,7 +60,7 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
 | Run | It does |
 |---|---|
 | `node scripts/tts-take.mjs` | One Gemini TTS take plus a provenance JSON. No default voice; refuses to overwrite. |
-| `node scripts/check-take.mjs` | Fit, read-aloud guards, transcript and WER (en/ru/ar normalisation); writes `<take>.wav.check.json`. Exit 0 pass, 1 a check failed, 2 usage or unreadable input, 3 API or network failure (the take is unchecked, never a pass). |
+| `node scripts/check-take.mjs` | Fit, read-aloud guards, transcript and WER (`--lang` en/ru/ar/uz normalisation, scoring only: `scripts/text-fold.mjs`); writes `<take>.wav.check.json`. Exit 0 pass, 1 a check failed, 2 usage or unreadable input, 3 API or network failure (the take is unchecked, never a pass). |
 | `node scripts/lyria-option.mjs` | One Lyria music option plus provenance. One attempt; refuses to overwrite. |
 | `python3 scripts/beat-grid.py` | Measured BPM, first downbeat, and dB per bar (intro, lifts, ending). |
 | `python3 scripts/bar-cut.py` | A shorter or longer bed cut on bar lines, with every seam verified. |
@@ -67,6 +71,16 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
 - **Retries:** the TTS and transcript scripts try each request up to 4 times (429, 5xx, network); `--max-attempts N` caps that for a strict budget.
 - **The key:** `GEMINI_API_KEY_FILE` naming a file that holds it (preferred: an inline `GEMINI_API_KEY=…` on a command line can show in shell history and process listings), else `GEMINI_API_KEY`. It is sent only as the `x-goog-api-key` header, never in a URL, a log, a provenance file or the repo; error text prints it as `***`.
 - **Another engine?** Keep the method and every check; only the request changes. See `references/tts-takes.md`.
+- **The comparison normalisation is scoring only.** `--lang` folds spelling conventions in the two copies WER
+  compares (Arabic tashkeel and letter variants; Uzbek's 2026 Latin alphabet, legacy Latin, Cyrillic and
+  whole numbers written in digits). The take's text, the stored transcript, the screen text and the subtitles
+  are never rewritten. Adding a language means a branch in `scripts/text-fold.mjs` and cases in
+  `scripts/check-take.test.mjs`.
+  **A fold must never make two different amounts equal** — give every number rule a negative case. A decimal or
+  a grouped number is left as digits for that reason; only a standalone integer becomes words, and the match
+  reads the whole numeric form — sign and separators included — so ".05", ".5" and "5" stay three amounts.
+- **Tests:** `node --test scripts/check-take.test.mjs` runs offline, with no API key (18 cases). Run it after
+  any change to the normalisation, and check that the en/ru/ar cases still pass.
 
 ## Casting rounds
 
@@ -144,10 +158,10 @@ The scripts are in this skill's `scripts/` folder. Run each through its interpre
 | Under the narrator | Duck −7 dB: down over the 0.5 s before the voice, back up over 0.7 s after it (`duck.py`) |
 | Under a second voice (an in-film character or a demo voice) | Duck −10 dB |
 | Sound effects | Sparse: big transitions only, never two within about 1 s, at least 20 dB under the narrator |
-| Master (web) | `loudness.py master` to −14 LUFS, −1.5 dBTP: one gain, then a true-peak limiter only if that gain would pass the ceiling. Never loudnorm or any dynamic normalisation on a mix. |
+| Master (web) | `loudness.py master` to −14 LUFS, −1.5 dBTP: one gain, then a true-peak limiter only if that gain would pass the **working ceiling** — the ceiling less `--encode-headroom` (0.5 dB for AAC, 0 for `.wav`), because the lossy encode raises the peak. Never loudnorm or any dynamic normalisation on a mix. |
 
 - **The voice's lead:** measure it (`loudness.py measure` with the narration spans, on the stems) and judge it by ear; record the approved value in §7. No fixed range is given here.
-- **A master that WARNs or FAILs** means rebalance, not a harder limit: cap the take peaks, or, in a cut that is mostly music, ask the owner for a lower target. Measured cases and the recipes: `references/mix-and-master.md`.
+- **Read the FAIL before reacting to it — the two have different fixes.** A delivered true peak over the ceiling is an **encode overshoot**: the mix is fine, so raise `--encode-headroom` (the FAIL line names a lower bound to try; the overshoot is not linear in the headroom, so raise it again if it repeats) and master again as a new version. A WARN that the limiter took more than 6 dB off the peaks is **excessive limiting**: rebalance, not a harder limit — cap the take peaks, or, in a cut that is mostly music, ask the owner for a lower target. Measured cases and the recipes: `references/mix-and-master.md`.
 - Music events and visual hits land on the beat grid's downbeats. The narration never moves to meet the music (`tuff-marketing-film`).
 - Broadcast and cinema use other targets (EBU R128 is −23 LUFS, ATSC is −24). Ask before mastering for them.
 

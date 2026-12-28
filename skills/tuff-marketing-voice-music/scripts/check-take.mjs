@@ -9,6 +9,10 @@
 //              casting line, which has no slot (aim for about 12 s, give or take 2 s).
 //   --wps      words per second of this voice and language (default 2.5, English). For another language pass
 //              the median of that language's approved clips.
+//   --lang     the take's language (en, ru, ar, uz; default en). It selects the comparison normalisation in
+//              text-fold.mjs and nothing else: SCORING ONLY. The take's text, the transcript in the report,
+//              the screen text and the subtitles are never rewritten. `uz` folds the 2026 Latin alphabet,
+//              the legacy Latin spelling, Cyrillic Uzbek and digits into one comparison form.
 // Read-aloud guards: a clip longer than 1.6 x words / wps + 1 s, or a transcript with more than 10% extra
 // (inserted) words, means the style was read aloud or the take loops.
 // Prints the report and writes it beside the take as <take>.wav.check.json (a re-check replaces it), so a take
@@ -19,6 +23,7 @@
 // source language a native listen, still decide. Digits are flagged for a listen instead of being scored.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {arg, maxAttempts, postWithRetry, redact, script} from './gemini.mjs';
+import {align, tokens} from './text-fold.mjs';
 
 const wavPath = arg('--wav');
 const textFile = arg('--text-file');
@@ -52,35 +57,6 @@ function wavSeconds(buf) {
 		off += 8 + size + (size % 2);
 	}
 	throw new Error('not a WAV file with fmt and data chunks');
-}
-
-// Normalise both sides the same way, so WER counts words, not spelling conventions. NFKD plus dropping marks
-// makes the compare accent-blind: e-acute = e, Cyrillic yo = ye, Arabic tashkeel and hamza seats disappear.
-function tokens(s, code = 'en') {
-	let t = s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\u2018\u2019]/g, "'");
-	if (code === 'ar') {
-		// tatweel; alef wasla, alef maqsura and ta marbuta as the transcriber tends to write them; Arabic-Indic digits
-		t = t.replace(/\u0640/g, '').replace(/\u0671/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
-			.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
-	}
-	return t.replace(/[-\u2010-\u2015]/g, ' ').replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/(^|\s)'|'(\s|$)/g, ' ')
-		.split(/\s+/).filter(Boolean);
-}
-
-// Word-level Levenshtein with a backtrace: total errors, and how many words the transcript added.
-function align(refText, hypText, code) {
-	const a = tokens(refText, code);
-	const b = tokens(hypText, code);
-	const d = Array.from({length: a.length + 1}, (_, i) => Array.from({length: b.length + 1}, (_, j) => (i ? (j ? 0 : i) : j)));
-	for (let i = 1; i <= a.length; i++)
-		for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-	let [i, j, insertions] = [a.length, b.length, 0];
-	while (i > 0 || j > 0) {
-		if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) [i, j] = [i - 1, j - 1];
-		else if (j > 0 && d[i][j] === d[i][j - 1] + 1) [j, insertions] = [j - 1, insertions + 1];
-		else i -= 1;
-	}
-	return {wer: a.length ? d[a.length][b.length] / a.length : 0, insertions};
 }
 
 async function transcribe(buf) {

@@ -21,6 +21,10 @@ The hub for the Tuff Marketing family. It routes a job to the right skill and ho
 
 A full film job runs script → voice and music → film → language versions → deck. Each stage hands the next one a finished, owner-approved artifact.
 
+**If `templates/` is not beside this file,** your platform copied `SKILL.md` on its own. It is in the Tuff
+Marketing repo checkout (`Tuff-House/Tuff-Marketing`), under `skills/tuff-marketing/`; clone or pull it. The
+same goes for every other skill's `references/` and `scripts/`.
+
 ## The brand pack (read it first, every time)
 
 Find it in this order and stop at the first hit:

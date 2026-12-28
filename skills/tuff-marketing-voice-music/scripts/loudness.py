@@ -5,7 +5,7 @@ No loudnorm: its dynamic mode flattens a bed's arc and pulls music up toward the
 linear gain, plus a true-peak limiter in master mode only. Python 3.8+ and ffmpeg (or FFMPEG=path).
   measure FILE... [--spans S|--spans-file F] [--bed-base -12 [--narration -16]]
   gain    --out-dir DIR FILE... [--target -16] [--ceiling -1.5]
-  master  IN OUT [--target -14] [--ceiling -1.5] [--spans S|--spans-file F]
+  master  IN OUT [--target -14] [--ceiling -1.5] [--encode-headroom 0.5] [--spans S|--spans-file F]
 What each mode checks: references/mix-and-master.md. Never overwrites; a failed render leaves no file; a master
 that fails its checks is kept as <name>.FAILED.<ext>. Exit 0 pass, 1 a check failed, 2 usage or ffmpeg error.
 """
@@ -92,17 +92,29 @@ def cmd_gain(o):
 
 def cmd_master(o, spans):
     os.path.exists(o.out) and die(f'{o.out} exists: a new master is a new version (-v2, -v3)')
+    # A lossy (AAC) output encodes above the limited waveform: measured here, a WAV limited to -1.8 dBTP came
+    # back 0.0-0.2 dB higher at 256k AAC on voice-and-bed material and up to 1.1 dB higher on square-edged
+    # transients. So the limiter aims lower by --encode-headroom; a .wav output needs none. The re-measure
+    # below is the gate: the headroom only buys a first-try pass.
+    lossy = os.path.splitext(o.out)[1].lower() != '.wav'
+    headroom = max(0.0, o.encode_headroom) if lossy else 0.0
+    ceiling = o.ceiling - headroom
     m0 = measure(o.inp)
     g = o.target - m0['I']
-    limited = m0['TP'] + g > o.ceiling
-    af = f'volume={g:.2f}dB' + (f',aresample=192000,alimiter=limit={10 ** ((o.ceiling - 0.3) / 20):.5f}'
+    limited = m0['TP'] + g > ceiling
+    af = f'volume={g:.2f}dB' + (f',aresample=192000,alimiter=limit={10 ** ((ceiling - 0.3) / 20):.5f}'
                                 ':attack=5:release=50:level=disabled:latency=1,aresample=48000' if limited else '')
     tmp = render(o.inp, o.out, af, False)
     m1 = measure(tmp)
     took = m0['TP'] + g - m1['TP'] if limited else 0.0
-    print(f"in:   {fmt(m0)}\nout:  {fmt(m1)}  (target {o.target} LUFS, ceiling {o.ceiling} dBTP)\ngain {g:+.2f} dB; "
+    print(f"in:   {fmt(m0)}\nout:  {fmt(m1)}  (target {o.target} LUFS, ceiling {o.ceiling} dBTP"
+          + (f', working ceiling {ceiling:.1f} with {headroom:.1f} dB kept for the encode' if headroom else '')
+          + f")\ngain {g:+.2f} dB; "
           + (f'true-peak limiter took {took:.1f} dB off the peaks' if limited else 'no limiter needed'))
     fails = [f"true peak {m1['TP']:.2f} dBTP is over the {o.ceiling} ceiling"] if m1['TP'] > o.ceiling else []
+    if fails and lossy:  # an encode overshoot: name the headroom to try next (a lower bound, not a solution)
+        fails[0] += (f", so master again with at least --encode-headroom {headroom + m1['TP'] - o.ceiling + 0.1:.1f}"
+                     ' (the overshoot is not linear in the headroom: if it still fails, raise it again)')
     fails += [f"loudness {m1['I']:.1f} LUFS is more than 0.5 LU from {o.target}"] if abs(m1['I'] - o.target) > 0.5 else []
     took > 6 and print('WARN: the limiter took more than 6 dB: rebalance the mix (bring the loudest element down) instead')
     if spans:
@@ -136,6 +148,9 @@ def main():
         else:
             s.add_argument('--target', type=float, default=-14.0 if name == 'master' else -16.0)
             s.add_argument('--ceiling', type=float, default=-1.5)
+        if name == 'master':
+            s.add_argument('--encode-headroom', type=float, default=0.5,
+                           help='dB kept under the ceiling for a lossy (AAC) output; ignored for .wav')
     o = p.parse_args()
     try:
         spans = read_spans(o.spans, o.spans_file) if getattr(o, 'spans', None) or getattr(o, 'spans_file', None) else None

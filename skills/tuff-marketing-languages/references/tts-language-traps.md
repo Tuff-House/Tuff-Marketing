@@ -9,6 +9,7 @@ Transcription models normalise what they hear before you compare it with the scr
 - they drop vowel marks (Arabic tashkeel), so a wrong case ending transcribes exactly like the right one;
 - they write digits for spoken numbers, "AI" or "IT" for a spoken acronym, and brand names in another spelling or
   script;
+- in a language written in two alphabets they answer in either one, and change between rows;
 - they quietly repair swallowed words and reduced endings into the expected form.
 
 So WER fails in both directions. Spelling noise makes good takes look bad, which trains people to ignore the score,
@@ -66,6 +67,20 @@ Record the ones you find in brand pack §9.
 - The transcriber rewrites the brand name in its own spelling. That shows up as WER residue, not as an error.
 - Length: Arabic ran about 17–20 % longer than English, mostly from a long, repeated term for "AI". Trim with
   pronouns and shorter references where the native reviewer allows. Never speed the voice up.
+
+**Uzbek (a language with two live alphabets)**
+- Three spellings are in use: the 2026 Latin alphabet (ö, ğ, ş, ç, tutuq belgisi ’), the legacy Latin (oʻ, gʻ,
+  sh, ch) and Cyrillic. **Pick one per production, for `say`, `show`, the cards and the UI strings alike, and
+  record it in §9.** Follow the product's own strings where they exist: converting them is a second source of
+  truth nobody asked for.
+- The transcriber replies in any of the three. Score with `check-take.mjs --lang uz`, which folds all three,
+  every apostrophe mark and digits into one comparison form — for the score only, never for the text.
+- Hand-written Uzbek in the new alphabet is the one thing to check mechanically: run the product's own
+  alphabet converter over your text and confirm it is idempotent. On one film that caught two words an eye
+  review and a digraph grep had both missed.
+- Word order: Uzbek is postpositional and verb-final, so a clause's key word usually lands later than in
+  English. That is a retiming matter, not a wording one: see `retiming.md` §7.
+- Fonts: the 2026 letters need the latin-ext subset. Check the film's faces before the first render.
 
 **Any language**
 - Numbers and dates: spell them out in `say`, including gender and case agreement of numerals.

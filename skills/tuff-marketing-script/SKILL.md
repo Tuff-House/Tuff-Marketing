@@ -20,6 +20,10 @@ them; "§N" below means that section of the project's brand pack.
 **Examples** are invented for Brewline, a fictional café till app, and labelled where they appear. Never reuse
 their claims; where a real number would go they show a slot such as `<time from §3>`.
 
+**If `references/` and `scripts/` are not beside this file,** your platform copied `SKILL.md` on its own. They are in the
+Tuff Marketing repo checkout (`Tuff-House/Tuff-Marketing`), under `skills/tuff-marketing-script/`; clone or pull it, and
+run the scripts from there.
+
 ## When to use, and the neighbours
 
 Use it for the words: any cut of a film, its narration and cards, written sales copy in the same voice, the
@@ -196,6 +200,12 @@ Write the other language's script here; build its film and subtitles with `tuff-
   is heard as «и»); Arabic openings can come out colloquial and case endings need a native listen.
 - **Playful feature names translate badly**; the §9 glossary fixes them and a native speaker approves.
   *Invented example (Brewline): a feature called "Menu Hack" can read as a crime.*
+- **Check the beat order against the picture while you write.** When a row's two visual beats are cued by two
+  words, and the target language puts those words in the opposite order, no amount of re-timing fixes it: the
+  picture would have to run backwards. Catch it in transcreation, where rewording is still free, and prefer a
+  rewording that puts the words back in the picture's order. Say which rows you could not reorder, and hand them
+  to `tuff-marketing-languages` (that skill's `references/retiming.md` §7), which gives it its own beat order.
+  *Invented example (Brewline): "tap the tab, then the total" against a language that names the total first.*
 - **On-screen people's names fit the whole audience**, not one region, tribe or class within it.
 - **Never imply language support the product lacks.** The end-card language list follows §9's status.
 - **End with a native-reviewer list:** the tagline, the vision's verb, product names, anything rendered literally.

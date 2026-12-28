@@ -17,6 +17,14 @@ and why, and who approved it. Example for a fictional café point-of-sale app, B
 One glossary feeds every output. A deck or subtitle track that coins its own word for a feature contradicts the
 film.
 
+**Seed it from the product's own locale files.** Before the native reviewer starts, pull the target language's
+strings out of the product (`<locale>.json`, `.po`, `.strings`, a translations table) and put every term the film
+will name on screen into the glossary with the product's wording as the approved term. That is wording a team
+already shipped and that users already read; coining a second word for the same button in the film is how a deck,
+a film and a screenshot end up disagreeing. Where the product's wording is wrong, the reviewer says so and the
+**product** is the thing that changes; until it does, the film matches what is on the screen. Record each entry's
+source (file and key) so the next cut can diff it.
+
 ## 2. Find the traps: the method
 
 For every term on screen or in narration, the native reviewer checks the following. The examples come from real
@@ -32,11 +40,26 @@ Arabic UI reviews and show the kind of trap to look for. Each language has its o
 | Does a "feature is off" word mean "broken" or "stopped"? | Use «معطّل» for disabled. «متوقف» suggests stopped or broken. |
 | Playful product names | A word for "boss" can be a famous sports club's nickname or mean a political leader. The owner picks the term and it is recorded. |
 
-## 3. Shortening for width keeps the meaning
+## 3. Overflow: shorten our own copy, fit the product's
 
-When a translated label overflows, shorten it without changing what it says. If no shorter word keeps the meaning,
-widen the element for that language through a per-language constant. For example, a Russian chip reading «Сегодня»
-("Today") must not become «Сдано» ("Submitted") just because it is shorter.
+Two kinds of text overflow, and they take opposite fixes. Decide which kind the element is before you touch it.
+
+| Kind of text | Example | When it overflows |
+|---|---|---|
+| **Our own copy**: cards, overlays, chips, captions, the end card | a "Today" chip we drew, a headline card | **Shorten first**, without changing what it says. Then a per-language constant for width or line breaks |
+| **A label that reproduces the product UI**: a rebuilt screen, a 3D screen, a captured screen's overlay | the "orders today" line inside a rebuilt Brewline screen | **Keep the product's wording** and fit it with a per-language type size or width. Shortening it makes the film show a screen the product does not have |
+
+- **Shortening never changes the meaning.** A Russian chip reading «Сегодня» ("Today") must not become «Сдано»
+  ("Submitted") just because it is shorter.
+- On one film, nine localized keys were shortened during layout work to clear overlaps, and the overlaps came back
+  as a review finding: the screens no longer matched the app. The fix was to restore the product's wording and give
+  those two languages their own type size. **Per-language type size is the normal fix, not the exception**; shrinking
+  one label by 1–2 px is invisible to a viewer, and wrong words are not.
+- **One spelling of a term across cards and screens.** A concept keeps a single rendering everywhere it appears —
+  narration, card, rebuilt screen, subtitle, deck — including its alphabet and its capitalisation. Two spellings of
+  the same word in one frame is the defect reviewers find first.
+- After any type-size or width constant, re-render every approved master and pixel-diff it (`qa-and-review.md` §3):
+  the component is shared.
 
 ## 4. Demo data and local facts
 
